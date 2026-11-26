@@ -8,8 +8,8 @@ StartLimitBurst=5
 [Service]
 User={{ inventory_hostname }}
 Group=users
-WorkingDirectory=/opt/meko-crypto
-ExecStart=/usr/bin/python3 /opt/meko-crypto/service.py --service %i --config /etc/meko-crypto/service.json --host {{ meko_addresses[inventory_hostname] }}
+WorkingDirectory={{ crypto_ad_runtime }}
+ExecStart=/usr/bin/python3 {{ crypto_ad_runtime }}/service.py --service %i --config /etc/meko-crypto/service.json --host {{ meko_addresses[inventory_hostname] }}
 Restart=on-failure
 RestartSec=2
 CPUQuota=35%

@@ -237,26 +237,45 @@ for task in SERVICES:
     def test_crypto_service_starts_from_provisioned_sources(self):
         plays = yaml.safe_load(
             (ROOT / 'provisioning/round2.yml').read_text(encoding='utf-8'))
+        runtime = plays[0]['vars']['crypto_ad_runtime']
+        tasks = plays[0]['tasks']
+        probe_index, = [index for index, task in enumerate(tasks)
+                        if task.get('name') == 'Verify the installed Crypto AD Python entry point']
+        probe_task = tasks[probe_index]
+        probe = probe_task['ansible.builtin.command']
+        self.assertEqual(probe['argv'][:4], ['/usr/sbin/runuser', '-u', '{{ inventory_hostname }}', '--'])
+        self.assertLess(probe_index, next(index for index, task in enumerate(tasks)
+                                        if 'ansible.builtin.systemd' in task))
+        unit = (ROOT / 'provisioning/templates/meko-crypto.service.j2').read_text(encoding='utf-8')
+        self.assertIn(f'WorkingDirectory={probe["chdir"]}\n', unit)
+        self.assertIn(f'ExecStart={" ".join(probe["argv"][4:6])} --service %i', unit)
         with tempfile.TemporaryDirectory() as temporary:
             bundle = Path(temporary) / 'meko-crypto'
             bundle.mkdir()
-            for task in plays[0]['tasks']:
+            for task in tasks:
                 copy = task.get('ansible.builtin.copy', {})
-                if not copy.get('dest', '').startswith('/opt/meko-crypto/'):
+                destination = copy.get('dest', '').replace('{{ crypto_ad_runtime }}', runtime)
+                if not destination.startswith(runtime + '/'):
                     continue
                 if 'src' not in copy:
                     continue
                 for item in task.get('loop', ['']):
                     source = copy['src'].replace('{{ crypto_ad_source }}', str(CRYPTO))
                     source = Path(source.replace('{{ item }}', str(item)))
-                    target = copy['dest'].replace('{{ item }}', str(item))
-                    target = bundle / target.removeprefix('/opt/meko-crypto/')
+                    target = destination.replace('{{ item }}', str(item))
+                    target = bundle / target.removeprefix(runtime + '/')
                     if source.is_dir():
                         shutil.copytree(source, target, dirs_exist_ok=True,
                                         ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
                     else:
                         target.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copy2(source, target)
+            probe_run = subprocess.run(
+                [sys.executable, *[argument.replace('{{ crypto_ad_runtime }}', str(bundle))
+                                   for argument in probe['argv'][5:]]],
+                cwd=bundle, env={**os.environ, **probe_task['environment']},
+                capture_output=True, text=True, timeout=20)
+            self.assertEqual(probe_run.returncode, 0, probe_run.stderr)
             exercise = """
 import sys
 from service import CHALLENGES, Service

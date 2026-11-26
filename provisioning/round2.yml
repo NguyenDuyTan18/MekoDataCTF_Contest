@@ -4,6 +4,7 @@
   become: true
   vars: &crypto_ad_vars
     crypto_ad_source: '{{ playbook_dir }}/../round2/crypto_ad'
+    crypto_ad_runtime: /opt/meko-crypto
     crypto_ad_services:
       curveball: 9011
       padding_oracle: 9012
@@ -24,7 +25,7 @@
         mode: '{{ item.mode }}'
         state: directory
       loop:
-        - {path: /opt/meko-crypto, owner: root, mode: '0775'}
+        - {path: '{{ crypto_ad_runtime }}', owner: root, mode: '0775'}
         - {path: /etc/meko-crypto, owner: root, mode: '0750'}
         - {path: /var/lib/meko-crypto, owner: '{{ inventory_hostname }}', mode: '0750'}
         - {path: '/home/{{ inventory_hostname }}/crypto-lab', owner: '{{ inventory_hostname }}', mode: '0750'}
@@ -57,7 +58,7 @@
     - name: Install the challenge source
       ansible.builtin.copy:
         src: '{{ crypto_ad_source }}/{{ item }}'
-        dest: '/opt/meko-crypto/{{ item }}'
+        dest: '{{ crypto_ad_runtime }}/{{ item }}'
         owner: root
         group: users
         mode: '0664'
@@ -67,7 +68,7 @@
     - name: Install the challenge modules
       ansible.builtin.copy:
         src: '{{ crypto_ad_source }}/challenges/'
-        dest: /opt/meko-crypto/challenges/
+        dest: '{{ crypto_ad_runtime }}/challenges/'
         owner: root
         group: users
         mode: 'u=rwX,g=rwX,o=rX'
@@ -76,25 +77,41 @@
 
     - name: Remove internal challenge notes from team runtime
       ansible.builtin.file:
-        path: '/opt/meko-crypto/challenges/{{ item }}/README.md'
+        path: '{{ crypto_ad_runtime }}/challenges/{{ item }}/README.md'
         state: absent
       loop: '{{ crypto_ad_services.keys() | list }}'
 
     - name: Remove the accidentally nested duplicate challenge tree
       ansible.builtin.file:
-        path: /opt/meko-crypto/challenges/challenges
+        path: '{{ crypto_ad_runtime }}/challenges/challenges'
         state: absent
 
     - name: Remove Python cache artifacts from team runtime
       ansible.builtin.file:
-        path: '/opt/meko-crypto/challenges/{{ item }}/__pycache__'
+        path: '{{ crypto_ad_runtime }}/challenges/{{ item }}/__pycache__'
         state: absent
       loop: '{{ crypto_ad_services.keys() | list }}'
 
     - name: Remove package cache artifacts from team runtime
       ansible.builtin.file:
-        path: /opt/meko-crypto/challenges/__pycache__
+        path: '{{ crypto_ad_runtime }}/challenges/__pycache__'
         state: absent
+
+    - name: Verify the installed Crypto AD Python entry point
+      ansible.builtin.command:
+        chdir: '{{ crypto_ad_runtime }}'
+        argv:
+          - /usr/sbin/runuser
+          - -u
+          - '{{ inventory_hostname }}'
+          - --
+          - /usr/bin/python3
+          - '{{ crypto_ad_runtime }}/service.py'
+          - --help
+      environment:
+        PYTHONDONTWRITEBYTECODE: '1'
+        PYTHONPATH: ''
+      changed_when: false
 
     - name: Install the Crypto AD systemd template
       ansible.builtin.template:
