@@ -9,6 +9,7 @@ from flask import abort, redirect, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from models import Shop
+from lifecycle import track
 from security import auth_failed, auth_succeeded, is_auth_limited
 from settings import PUBLIC_RANKS, VIP_RANK
 from .common import b64, current_user, page, user_required
@@ -26,9 +27,10 @@ def register(app):
                         error="Tên tài khoản từ 3–32 ký tự (chữ, số, _ hoặc -); mật khẩu tối thiểu 10 ký tự."), 400
         try:
             with Shop() as db:
-                db.create_customer((username, generate_password_hash(password),
+                cur = db.create_customer((username, generate_password_hash(password),
                             request.form.get("name", username)[:80],
                             request.form.get("email", "")[:120], "Chưa cập nhật"))
+                track(db.connection, 'customer', cur.lastrowid)
         except sqlite3.IntegrityError:
             return page("Tạo tài khoản", form="register", error="Tên tài khoản đã được sử dụng."), 409
         return redirect(url_for("login"))

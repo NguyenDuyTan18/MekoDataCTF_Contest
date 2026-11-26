@@ -80,6 +80,11 @@
         state: absent
       loop: '{{ crypto_ad_services.keys() | list }}'
 
+    - name: Remove the accidentally nested duplicate challenge tree
+      ansible.builtin.file:
+        path: /opt/meko-crypto/challenges/challenges
+        state: absent
+
     - name: Remove Python cache artifacts from team runtime
       ansible.builtin.file:
         path: '/opt/meko-crypto/challenges/{{ item }}/__pycache__'

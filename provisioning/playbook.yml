@@ -131,13 +131,45 @@
         group: root
         mode: '0750'
 
+    - name: Tạo thư mục mã nguồn ứng dụng trên VM
+      ansible.builtin.file:
+        path: /opt/meko-boutique
+        state: directory
+        owner: '{{ inventory_hostname }}'
+        group: users
+        mode: '0755'
+
     - name: Chép mã nguồn ứng dụng lên VM
       ansible.builtin.copy:
-        src: '{{ playbook_dir }}/../app/'
+        src: '{{ playbook_dir }}/../app/{{ item }}'
         dest: /opt/meko-boutique/
         owner: '{{ inventory_hostname }}'
         group: users
         mode: 'u=rwX,go=rX'
+      loop: [app.py, security.py, settings.py, views.py, controllers, data, models, static, templates]
+      notify: Restart Meko Boutique
+
+    - name: Tạo thư mục lifecycle do root quản lý
+      ansible.builtin.file:
+        path: /usr/local/lib/meko-checker
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Cài mô-đun lifecycle ngoài cây mã nguồn web
+      ansible.builtin.copy:
+        src: '{{ playbook_dir }}/../app/lifecycle.py'
+        dest: /usr/local/lib/meko-checker/lifecycle.py
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart Meko Boutique
+
+    - name: Gỡ bản lifecycle cũ khỏi cây mã nguồn web
+      ansible.builtin.file:
+        path: /opt/meko-boutique/lifecycle.py
+        state: absent
       notify: Restart Meko Boutique
 
     - name: Tạo thư mục dữ liệu bền vững cho dịch vụ
@@ -183,6 +215,7 @@
           User=meko-web
           Group=meko-web
           WorkingDirectory=/opt/meko-boutique
+          Environment=PYTHONPATH=/usr/local/lib/meko-checker
           Environment=TEAM_ID={{ inventory_hostname }}
           Environment=MEKO_DATA=/var/lib/meko-boutique
           Environment=HOST=127.0.0.1

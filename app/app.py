@@ -21,6 +21,12 @@ def create_app(config=None):
     # Apache is the only trusted reverse proxy in front of Waitress.
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=0, x_host=0, x_port=0)
     initialize(app)
+    # Recover the stable traversal target after a restart or interrupted write.
+    with app.app_context():
+        from models.outfits import OutfitStorage
+        OutfitStorage().restore_current()
+    from lifecycle import register as register_lifecycle
+    register_lifecycle(app)
     register_controllers(app)
     return app
 

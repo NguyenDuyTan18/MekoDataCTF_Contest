@@ -26,7 +26,7 @@
       "local_content": "Mở Training Instance đã được gán sandbox cloud. Dùng VM và thông tin đăng nhập do BTC cung cấp."
     },
     {
-      "title": "Vòng 1 — Web Meko Boutique",
+      "title": "web",
       "level_type": "INFO_LEVEL",
       "order": 1,
       "estimated_duration": 60,
@@ -34,12 +34,12 @@
       "content": "Sau khi BTC mở vòng, bạn có 10 phút xem đề. Tiếp theo là 50 phút thi, gồm 10 tick, mỗi tick 5 phút.\n\nMỗi VM đội chạy Meko Boutique trên cổng HTTP 80. Mở shop trên VM mình bằng `http://127.0.0.1/`. Dùng địa chỉ VM đội đích khi truy cập qua mạng sandbox. Tài khoản đăng ký trong shop tách riêng với tài khoản Linux.\n\nNăm challenge gồm **SQLi**, **IDOR**, **Upload**, **JWT** và **Backup**. ForcAD bắt đầu đặt flag ở tick 1. Nộp flag thật qua scoreboard do BTC cung cấp. Chờ BTC chuyển sang vòng Crypto."
     },
     {
-      "title": "Vòng 2 — Crypto AD",
+      "title": "crypto",
       "level_type": "INFO_LEVEL",
       "order": 2,
       "estimated_duration": 60,
       "minimal_possible_solve_time": null,
-      "content": "Sau khi BTC mở vòng, bạn có 10 phút xem đề. Tiếp theo là 50 phút thi, gồm 10 tick, mỗi tick 5 phút. Điểm vòng Web được giữ lại.\n\nTiếp tục dùng VM đội từ vòng 1. Hướng dẫn challenge và cách kết nối nằm trong `~/crypto-lab/README.md`; địa chỉ và cổng của các đội khác nằm trong `~/crypto-lab/host_port.txt`. Các dịch vụ chạy trên VM đội đích, kết nối trực tiếp bằng `ncat IP PORT`.\n\nNộp flag thật qua scoreboard do BTC cung cấp khi vòng 2 đang mở. Việc bấm tiếp tục trong CyberRange chỉ chuyển trang hướng dẫn."
+      "content": "Sau khi BTC mở vòng, bạn có 10 phút xem đề. Tiếp theo là 50 phút thi, gồm 10 tick, mỗi tick 5 phút. Điểm vòng Web được giữ lại.\n\nTiếp tục dùng VM đội từ vòng 1. Hướng dẫn challenge và cách kết nối nằm trong `~/crypto-lab/README.md`; địa chỉ và cổng của các đội khác nằm trong `~/crypto-lab/host_port.txt`. Các dịch vụ chạy trên VM đội đích: Curveball cổng 9011, Padding Oracle cổng 9012 và ECDSA Nonce cổng 9013; kết nối trực tiếp bằng `ncat IP PORT`.\n\nNộp flag thật qua scoreboard do BTC cung cấp khi vòng 2 đang mở. Việc bấm tiếp tục trong CyberRange chỉ chuyển trang hướng dẫn."
     }
   ]
 }
